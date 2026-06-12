@@ -20,3 +20,21 @@ body {
   margin: 0;
   font-family: Roboto, "Helvetica Neue", sans-serif;
 }
+
+/* ── Dialog form layout ─────────────────────────────────── */
+.app-dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 8px;
+  min-width: 420px;
+
+  mat-form-field {
+    width: 100%;
+  }
+}
+
+.mat-mdc-dialog-content {
+  max-height: 80vh !important;
+  overflow-y: auto;
+}

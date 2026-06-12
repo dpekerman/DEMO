@@ -8,14 +8,22 @@ export class EmployeeService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = "http://localhost:5000/api/employees";
 
-  getEmployees(search = ""): Observable<Employee[]> {
-    return this.http.get<Employee[]>(
-      `${this.apiUrl}?search=${encodeURIComponent(search)}`,
-    );
+  getEmployees(search = "", managerId?: number): Observable<Employee[]> {
+    let url = `${this.apiUrl}?search=${encodeURIComponent(search)}`;
+    if (managerId != null) url += `&managerId=${managerId}`;
+    return this.http.get<Employee[]>(url);
+  }
+
+  getEmployee(id: number): Observable<Employee> {
+    return this.http.get<Employee>(`${this.apiUrl}/${id}`);
   }
 
   createEmployee(employee: CreateEmployee): Observable<Employee> {
     return this.http.post<Employee>(this.apiUrl, employee);
+  }
+
+  updateEmployee(id: number, employee: CreateEmployee): Observable<void> {
+    return this.http.put<void>(`${this.apiUrl}/${id}`, employee);
   }
 
   deleteEmployee(id: number): Observable<void> {

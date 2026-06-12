@@ -1,21 +1,15 @@
-.employee-form {
+.employees-toolbar {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 16px;
-  padding-top: 16px;
+  margin-bottom: 16px;
 }
 
-.employee-form mat-form-field {
-  flex: 1 1 200px;
-}
-
-.employee-form button {
-  align-self: flex-start;
-  margin-top: 4px;
-}
-
-.employees-card {
-  margin-top: 24px;
+.page-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 500;
+  flex: 1;
 }
 
 .employee-table {
@@ -26,6 +20,20 @@
   display: flex;
   justify-content: center;
   padding: 32px;
+}
+
+.empty-state {
+  text-align: center;
+  color: rgba(0, 0, 0, 0.54);
+  padding: 32px;
+}
+
+.dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  min-width: 400px;
 }
 
 .no-data-cell {

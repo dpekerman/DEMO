@@ -6,15 +6,18 @@ import {
   inject,
   signal,
 } from "@angular/core";
-import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import { MatCardModule } from "@angular/material/card";
-import { MatFormFieldModule } from "@angular/material/form-field";
+import { MatDialog } from "@angular/material/dialog";
 import { MatIconModule } from "@angular/material/icon";
-import { MatInputModule } from "@angular/material/input";
 import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { MatTableModule } from "@angular/material/table";
 import { MatTooltipModule } from "@angular/material/tooltip";
+import { ActivatedRoute, Router } from "@angular/router";
+import {
+  EmployeeDialogComponent,
+  EmployeeDialogData,
+} from "./employee-dialog.component";
 import { Employee } from "./employee.model";
 import { EmployeeService } from "./employee.service";
 
@@ -22,12 +25,9 @@ import { EmployeeService } from "./employee.service";
   selector: "app-employee-list",
   imports: [
     CurrencyPipe,
-    ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
-    MatFormFieldModule,
     MatIconModule,
-    MatInputModule,
     MatProgressSpinnerModule,
     MatTableModule,
     MatTooltipModule,
@@ -38,10 +38,13 @@ import { EmployeeService } from "./employee.service";
 })
 export class EmployeeListComponent implements OnInit {
   private readonly service = inject(EmployeeService);
-  private readonly fb = inject(FormBuilder);
+  private readonly dialog = inject(MatDialog);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   protected readonly employees = signal<Employee[]>([]);
   protected readonly loading = signal(false);
+  protected readonly managerId = signal<number | null>(null);
   protected readonly displayedColumns = [
     "name",
     "email",
@@ -50,43 +53,73 @@ export class EmployeeListComponent implements OnInit {
     "actions",
   ];
 
-  protected readonly form = this.fb.nonNullable.group({
-    firstName: ["", Validators.required],
-    lastName: ["", Validators.required],
-    email: ["", [Validators.required, Validators.email]],
-    department: ["", Validators.required],
-    salary: [0, [Validators.required, Validators.min(1)]],
-  });
-
   ngOnInit(): void {
+    const id = this.route.snapshot.paramMap.get("managerId");
+    this.managerId.set(id ? +id : null);
     this.loadEmployees();
   }
 
   protected loadEmployees(): void {
     this.loading.set(true);
-    this.service.getEmployees().subscribe({
-      next: (data: Employee[]) => this.employees.set(data),
+    this.service.getEmployees("", this.managerId() ?? undefined).subscribe({
+      next: (data) => this.employees.set(data),
       complete: () => this.loading.set(false),
       error: () => this.loading.set(false),
     });
   }
 
-  protected addEmployee(): void {
-    if (this.form.invalid) return;
-
-    this.service.createEmployee(this.form.getRawValue()).subscribe(() => {
-      this.form.reset({
-        firstName: "",
-        lastName: "",
-        email: "",
-        department: "",
-        salary: 0,
-      });
-      this.loadEmployees();
+  protected openCreateDialog(): void {
+    const dialogRef = this.dialog.open<
+      EmployeeDialogComponent,
+      EmployeeDialogData
+    >(EmployeeDialogComponent, {
+      data: { mode: "create", managerId: this.managerId() },
+      width: "480px",
+    });
+    dialogRef.afterClosed().subscribe((result) => {
+      if (result) {
+        this.service
+          .createEmployee(result)
+          .subscribe(() => this.loadEmployees());
+      }
     });
   }
 
-  protected deleteEmployee(id: number): void {
-    this.service.deleteEmployee(id).subscribe(() => this.loadEmployees());
+  protected openEditDialog(employee: Employee): void {
+    const dialogRef = this.dialog.open<
+      EmployeeDialogComponent,
+      EmployeeDialogData
+    >(EmployeeDialogComponent, {
+      data: { mode: "edit", employee },
+      width: "480px",
+    });
+    dialogRef.afterClosed().subscribe((result) => {
+      if (result) {
+        this.service
+          .updateEmployee(employee.id, result)
+          .subscribe(() => this.loadEmployees());
+      }
+    });
+  }
+
+  protected openViewDialog(employee: Employee): void {
+    this.dialog.open<EmployeeDialogComponent, EmployeeDialogData>(
+      EmployeeDialogComponent,
+      { data: { mode: "view", employee }, width: "480px" },
+    );
+  }
+
+  protected deleteEmployee(employee: Employee): void {
+    if (
+      !confirm(`Delete employee "${employee.firstName} ${employee.lastName}"?`)
+    )
+      return;
+    this.service
+      .deleteEmployee(employee.id)
+      .subscribe(() => this.loadEmployees());
+  }
+
+  protected goBack(): void {
+    this.router.navigate(["/managers"]);
   }
 }

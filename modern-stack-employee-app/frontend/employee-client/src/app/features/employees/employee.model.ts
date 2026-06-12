@@ -5,6 +5,7 @@ export interface Employee {
   email: string;
   department: string;
   salary: number;
+  managerId: number | null;
 }
 
-export type CreateEmployee = Omit<Employee, 'id'>;
+export type CreateEmployee = Omit<Employee, "id">;
