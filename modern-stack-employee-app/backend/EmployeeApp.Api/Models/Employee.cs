@@ -8,5 +8,7 @@ public class Employee
     public string Email { get; set; } = string.Empty;
     public string Department { get; set; } = string.Empty;
     public decimal Salary { get; set; }
+    public int? ManagerId { get; set; }
+    public Manager? Manager { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

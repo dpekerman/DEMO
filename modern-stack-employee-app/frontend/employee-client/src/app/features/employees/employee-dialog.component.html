@@ -1,0 +1,65 @@
+<h2 mat-dialog-title>{{ dialogTitle }}</h2>
+
+<mat-dialog-content>
+  <form [formGroup]="form" class="app-dialog-form">
+    <mat-form-field appearance="outline">
+      <mat-label>First Name</mat-label>
+      <input matInput formControlName="firstName" />
+      @if (form.controls.firstName.hasError("required")) {
+        <mat-error>First name is required</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Last Name</mat-label>
+      <input matInput formControlName="lastName" />
+      @if (form.controls.lastName.hasError("required")) {
+        <mat-error>Last name is required</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Email</mat-label>
+      <input matInput formControlName="email" type="email" />
+      @if (form.controls.email.hasError("required")) {
+        <mat-error>Email is required</mat-error>
+      } @else if (form.controls.email.hasError("email")) {
+        <mat-error>Invalid email address</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Department</mat-label>
+      <input matInput formControlName="department" />
+      @if (form.controls.department.hasError("required")) {
+        <mat-error>Department is required</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Salary</mat-label>
+      <input matInput formControlName="salary" type="number" />
+      @if (form.controls.salary.hasError("required")) {
+        <mat-error>Salary is required</mat-error>
+      } @else if (form.controls.salary.hasError("min")) {
+        <mat-error>Salary must be greater than 0</mat-error>
+      }
+    </mat-form-field>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-stroked-button (click)="cancel()">
+    {{ isView ? "Close" : "Cancel" }}
+  </button>
+  @if (!isView) {
+    <button
+      mat-flat-button
+      color="primary"
+      (click)="save()"
+      [disabled]="form.invalid"
+    >
+      Save
+    </button>
+  }
+</mat-dialog-actions>

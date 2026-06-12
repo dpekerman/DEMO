@@ -1,18 +1,20 @@
-import { bootstrapApplication } from '@angular/platform-browser';
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { provideRouter, Routes } from '@angular/router';
-import { AppComponent } from './app/app.component';
-import { employeeRoutes } from './app/features/employees/employee.routes';
-import { apiErrorInterceptor } from './app/core/interceptors/api-error.interceptor';
+import { provideHttpClient, withInterceptors } from "@angular/common/http";
+import { bootstrapApplication } from "@angular/platform-browser";
+import { provideAnimationsAsync } from "@angular/platform-browser/animations/async";
+import { provideRouter, Routes } from "@angular/router";
+import { AppComponent } from "./app/app.component";
+import { apiErrorInterceptor } from "./app/core/interceptors/api-error.interceptor";
+import { managerRoutes } from "./app/features/managers/managers.routes";
 
 const routes: Routes = [
-  { path: '', redirectTo: 'employees', pathMatch: 'full' },
-  { path: 'employees', children: employeeRoutes }
+  { path: "", redirectTo: "managers", pathMatch: "full" },
+  { path: "managers", children: managerRoutes },
 ];
 
 bootstrapApplication(AppComponent, {
   providers: [
     provideRouter(routes),
-    provideHttpClient(withInterceptors([apiErrorInterceptor]))
-  ]
+    provideAnimationsAsync(),
+    provideHttpClient(withInterceptors([apiErrorInterceptor])),
+  ],
 });

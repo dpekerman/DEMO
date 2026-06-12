@@ -11,9 +11,12 @@ public class EmployeeService : IEmployeeService
 
     public EmployeeService(AppDbContext db) => _db = db;
 
-    public async Task<List<EmployeeDto>> GetEmployeesAsync(string? search)
+    public async Task<List<EmployeeDto>> GetEmployeesAsync(string? search, int? managerId = null)
     {
         var query = _db.Employees.AsNoTracking();
+
+        if (managerId.HasValue)
+            query = query.Where(e => e.ManagerId == managerId.Value);
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -26,7 +29,7 @@ public class EmployeeService : IEmployeeService
 
         return await query
             .OrderBy(e => e.LastName)
-            .Select(e => new EmployeeDto(e.Id, e.FirstName, e.LastName, e.Email, e.Department, e.Salary))
+            .Select(e => new EmployeeDto(e.Id, e.FirstName, e.LastName, e.Email, e.Department, e.Salary, e.ManagerId))
             .ToListAsync();
     }
 
@@ -34,7 +37,7 @@ public class EmployeeService : IEmployeeService
     {
         return await _db.Employees.AsNoTracking()
             .Where(e => e.Id == id)
-            .Select(e => new EmployeeDto(e.Id, e.FirstName, e.LastName, e.Email, e.Department, e.Salary))
+            .Select(e => new EmployeeDto(e.Id, e.FirstName, e.LastName, e.Email, e.Department, e.Salary, e.ManagerId))
             .FirstOrDefaultAsync();
     }
 
@@ -46,13 +49,14 @@ public class EmployeeService : IEmployeeService
             LastName = request.LastName,
             Email = request.Email,
             Department = request.Department,
-            Salary = request.Salary
+            Salary = request.Salary,
+            ManagerId = request.ManagerId
         };
 
         _db.Employees.Add(employee);
         await _db.SaveChangesAsync();
 
-        return new EmployeeDto(employee.Id, employee.FirstName, employee.LastName, employee.Email, employee.Department, employee.Salary);
+        return new EmployeeDto(employee.Id, employee.FirstName, employee.LastName, employee.Email, employee.Department, employee.Salary, employee.ManagerId);
     }
 
     public async Task<bool> UpdateEmployeeAsync(int id, UpdateEmployeeRequest request)
@@ -65,6 +69,7 @@ public class EmployeeService : IEmployeeService
         employee.Email = request.Email;
         employee.Department = request.Department;
         employee.Salary = request.Salary;
+        employee.ManagerId = request.ManagerId;
 
         await _db.SaveChangesAsync();
         return true;

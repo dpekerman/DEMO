@@ -1,86 +1,125 @@
-import { CommonModule } from "@angular/common";
-import { Component, OnInit, inject, signal } from "@angular/core";
-import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
+import { CurrencyPipe } from "@angular/common";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  inject,
+  signal,
+} from "@angular/core";
+import { MatButtonModule } from "@angular/material/button";
+import { MatCardModule } from "@angular/material/card";
+import { MatDialog } from "@angular/material/dialog";
+import { MatIconModule } from "@angular/material/icon";
+import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
+import { MatTableModule } from "@angular/material/table";
+import { MatTooltipModule } from "@angular/material/tooltip";
+import { ActivatedRoute, Router } from "@angular/router";
+import {
+  EmployeeDialogComponent,
+  EmployeeDialogData,
+} from "./employee-dialog.component";
 import { Employee } from "./employee.model";
 import { EmployeeService } from "./employee.service";
 
 @Component({
   selector: "app-employee-list",
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
-  template: `
-    <form [formGroup]="form" (ngSubmit)="addEmployee()">
-      <input formControlName="firstName" placeholder="First name" />
-      <input formControlName="lastName" placeholder="Last name" />
-      <input formControlName="email" placeholder="Email" />
-      <input formControlName="department" placeholder="Department" />
-      <input formControlName="salary" type="number" placeholder="Salary" />
-      <button type="submit" [disabled]="form.invalid">Add</button>
-    </form>
-
-    <hr />
-
-    @if (loading()) {
-      <p>Loading...</p>
-    } @else {
-      <ul>
-        @for (employee of employees(); track employee.id) {
-          <li>
-            {{ employee.firstName }} {{ employee.lastName }} -
-            {{ employee.department }} - {{ employee.salary | currency }}
-            <button type="button" (click)="deleteEmployee(employee.id)">
-              Delete
-            </button>
-          </li>
-        }
-      </ul>
-    }
-  `,
+  imports: [
+    CurrencyPipe,
+    MatButtonModule,
+    MatCardModule,
+    MatIconModule,
+    MatProgressSpinnerModule,
+    MatTableModule,
+    MatTooltipModule,
+  ],
+  templateUrl: "./employee-list.component.html",
+  styleUrl: "./employee-list.component.scss",
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EmployeeListComponent implements OnInit {
-  private service = inject(EmployeeService);
-  private fb = inject(FormBuilder);
+  private readonly service = inject(EmployeeService);
+  private readonly dialog = inject(MatDialog);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
-  employees = signal<Employee[]>([]);
-  loading = signal(false);
-
-  form = this.fb.nonNullable.group({
-    firstName: ["", Validators.required],
-    lastName: ["", Validators.required],
-    email: ["", [Validators.required, Validators.email]],
-    department: ["", Validators.required],
-    salary: [0, [Validators.required, Validators.min(1)]],
-  });
+  protected readonly employees = signal<Employee[]>([]);
+  protected readonly loading = signal(false);
+  protected readonly managerId = signal<number | null>(null);
+  protected readonly displayedColumns = [
+    "name",
+    "email",
+    "department",
+    "salary",
+    "actions",
+  ];
 
   ngOnInit(): void {
+    const id = this.route.snapshot.paramMap.get("managerId");
+    this.managerId.set(id ? +id : null);
     this.loadEmployees();
   }
 
-  loadEmployees(): void {
+  protected loadEmployees(): void {
     this.loading.set(true);
-    this.service.getEmployees().subscribe({
-      next: (data: Employee[]) => this.employees.set(data),
+    this.service.getEmployees("", this.managerId() ?? undefined).subscribe({
+      next: (data) => this.employees.set(data),
       complete: () => this.loading.set(false),
       error: () => this.loading.set(false),
     });
   }
 
-  addEmployee(): void {
-    if (this.form.invalid) return;
-
-    this.service.createEmployee(this.form.getRawValue()).subscribe(() => {
-      this.form.reset({
-        firstName: "",
-        lastName: "",
-        email: "",
-        department: "",
-        salary: 0,
-      });
-      this.loadEmployees();
+  protected openCreateDialog(): void {
+    const dialogRef = this.dialog.open<
+      EmployeeDialogComponent,
+      EmployeeDialogData
+    >(EmployeeDialogComponent, {
+      data: { mode: "create", managerId: this.managerId() },
+      width: "480px",
+    });
+    dialogRef.afterClosed().subscribe((result) => {
+      if (result) {
+        this.service
+          .createEmployee(result)
+          .subscribe(() => this.loadEmployees());
+      }
     });
   }
 
-  deleteEmployee(id: number): void {
-    this.service.deleteEmployee(id).subscribe(() => this.loadEmployees());
+  protected openEditDialog(employee: Employee): void {
+    const dialogRef = this.dialog.open<
+      EmployeeDialogComponent,
+      EmployeeDialogData
+    >(EmployeeDialogComponent, {
+      data: { mode: "edit", employee },
+      width: "480px",
+    });
+    dialogRef.afterClosed().subscribe((result) => {
+      if (result) {
+        this.service
+          .updateEmployee(employee.id, result)
+          .subscribe(() => this.loadEmployees());
+      }
+    });
+  }
+
+  protected openViewDialog(employee: Employee): void {
+    this.dialog.open<EmployeeDialogComponent, EmployeeDialogData>(
+      EmployeeDialogComponent,
+      { data: { mode: "view", employee }, width: "480px" },
+    );
+  }
+
+  protected deleteEmployee(employee: Employee): void {
+    if (
+      !confirm(`Delete employee "${employee.firstName} ${employee.lastName}"?`)
+    )
+      return;
+    this.service
+      .deleteEmployee(employee.id)
+      .subscribe(() => this.loadEmployees());
+  }
+
+  protected goBack(): void {
+    this.router.navigate(["/managers"]);
   }
 }

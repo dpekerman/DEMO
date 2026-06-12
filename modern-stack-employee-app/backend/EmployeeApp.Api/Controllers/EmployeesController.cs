@@ -13,8 +13,8 @@ public class EmployeesController : ControllerBase
     public EmployeesController(IEmployeeService service) => _service = service;
 
     [HttpGet]
-    public async Task<ActionResult<List<EmployeeDto>>> GetEmployees([FromQuery] string? search)
-        => Ok(await _service.GetEmployeesAsync(search));
+    public async Task<ActionResult<List<EmployeeDto>>> GetEmployees([FromQuery] string? search, [FromQuery] int? managerId)
+        => Ok(await _service.GetEmployeesAsync(search, managerId));
 
     [HttpGet("{id:int}")]
     public async Task<ActionResult<EmployeeDto>> GetEmployee(int id)
